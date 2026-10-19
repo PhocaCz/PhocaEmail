@@ -14,7 +14,6 @@ use Joomla\CMS\Language\Text;
 $wa = $this->document->getWebAssetManager();
 $wa->registerAndUseStyle('com_phocaemail.main');
 
-
 echo '<div id="ph-newsletter-box" class="ph-newsletter-view'.$this->p->get( 'pageclass_sfx' ).'" >';
 
 if ( $this->p->get( 'show_page_heading' ) ) {

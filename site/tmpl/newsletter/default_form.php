@@ -9,6 +9,7 @@
 defined('_JEXEC') or die('Restricted access');
 use Joomla\CMS\Layout\FileLayout;
 use Joomla\CMS\Language\Text;
+use Phoca\Component\Phocaemail\Site\Helper\RouteHelper;
 
 $wa = $this->document->getWebAssetManager();
 $wa->registerAndUseStyle('com_phocaemail.main');
@@ -32,7 +33,7 @@ if ($this->t['display_subscription_form'] == 1) {
 	$d						= array();
 	$d['params']			= $this->p;
 	$d['mailing_list']		= $this->t['mailing_list'];
-	$d['link_subscribe']	= PhocaEmailHelperRoute::getNewsletterRoute(0, 'subscribe');
+	$d['link_subscribe']	= RouteHelper::getNewsletterRoute(0, 'subscribe');
 	$d['extension-type']	= 'com';
 	$d['value_email']       = $this->t['email_value'];// checked in view
 	echo $layout->render($d);

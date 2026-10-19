@@ -293,7 +293,7 @@ class HtmlView extends BaseHtmlView
 		// ---------
 		else {
 
-//			$tpl = 'form';
+			$tpl = 'form';
 
 			if ($this->t['enable_subscription'] == 0) {
 				$this->t['text'] = '<div class="alert alert-error alert-danger" role="alert">'.Text::_('COM_PHOCAEMAIL_ERROR_SUBSCRIPTION_DISABLED').'</div>';
@@ -312,7 +312,6 @@ class HtmlView extends BaseHtmlView
             }
 
 		}
-
 		parent::display($tpl);
 	}
 
