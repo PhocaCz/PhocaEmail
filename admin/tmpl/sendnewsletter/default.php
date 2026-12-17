@@ -61,6 +61,8 @@ $app = Factory::getApplication();
                 } else {
                     jQuery(\"#phsendoutput\").empty();
 
+                    var cSent = 0, cUnpublished = 0, cFailed = 0, cInRow = 0, stopped = false;
+
                     async function mainLoop(slength) {
                         for (var i = 0; i < slength; i++) {
                             var j = i + 1;
@@ -78,6 +80,10 @@ $app = Factory::getApplication();
                                     dataType: 'JSON'
                                 });
 
+                                if (data.result == 'sent') { cSent++; cInRow = 0; }
+                                else if (data.result == 'unpublished') { cUnpublished++; cInRow = 0; }
+                                else if (data.result == 'failed') { cFailed++; cInRow++; }
+
                                 if (data.status == 1) {
                                     jQuery(\"#phsendoutput\").append(data.message);
                                 } else {
@@ -91,14 +97,22 @@ $app = Factory::getApplication();
                                     + ': ' + error.status + ' ' + error.statusText;
 
                                 if (error.responseText) {
-                                    errorMessage += '<br>Response: ' + error.responseText;
+                                    errorMessage += '<br>Response: ' + jQuery('<div>').text(error.responseText).html();
                                 }
 
                                 errorMessage += '</div>';
 
                                 jQuery(\"#phsendoutput\").append(errorMessage);
 
-                                return;
+                                cFailed++;
+                                cInRow++;
+                            }
+
+                            // Several failures in a row: probably a general problem (login, limit, server)
+                            if (cInRow >= 5) {
+                                stopped = true;
+                                jQuery(\"#phsendoutput\").append('<div class=\"alert alert-danger\">" . Text::_("COM_PHOCAEMAIL_SENDING_STOPPED", true) . "</div>');
+                                break;
                             }
 
                             jQuery(\"#phsendoutput\").scrollTop(
@@ -111,7 +125,12 @@ $app = Factory::getApplication();
                         }
 
                         txtSendingFinished = '<div class=\"ph-sending-msg-finish\">" . Text::_("COM_PHOCAEMAIL_SENDING_EMAIL_FINISHED", true) . "</div>';
+                        if (stopped) {
+                            txtSendingFinished = '';
+                        }
                         jQuery(\"#phsendoutput\").append(txtSendingFinished);
+                        jQuery(\"#phsendoutput\").append('<div class=\"alert alert-info\">" . Text::_("COM_PHOCAEMAIL_SUMMARY_SENT", true) . ": ' + cSent + '<br>" . Text::_("COM_PHOCAEMAIL_SUMMARY_UNPUBLISHED", true) . ": ' + cUnpublished + '<br>" . Text::_("COM_PHOCAEMAIL_SUMMARY_FAILED", true) . ": ' + cFailed + '</div>');
+                        jQuery(\"#phsendoutput\").scrollTop(jQuery(\"#phsendoutput\")[0].scrollHeight);
                     }
 
                     const loopLimit = slength;

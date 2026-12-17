@@ -2,12 +2,12 @@
 <extension type="component" method="upgrade" version="6.0">
 	<name>com_phocaemail</name>
 	<author>Jan Pavelka (www.phoca.cz)</author>
-	<creationDate>19/10/2026</creationDate>
+	<creationDate>17/12/2026</creationDate>
 	<authorEmail></authorEmail>
 	<authorUrl>https://www.phoca.cz</authorUrl>
 	<copyright>Jan Pavelka</copyright>
 	<license>GNU/GPL</license>
-	<version>6.1.1</version>
+	<version>6.1.2</version>
 	<description>COM_PHOCAEMAIL_XML_DESCRIPTION</description>
 	<namespace path="src">Phoca\Component\Phocaemail</namespace>
 	<scriptfile>script.php</scriptfile>
@@ -86,6 +86,7 @@
 	</administration>
 	
 	
+	<changelogurl>https://raw.githubusercontent.com/PhocaCz/PhocaEmail/master/changelog6.xml</changelogurl>
 
 	<updateservers>
 		<server type="extension" name="COM_PHOCAEMAIL" priority="1"><![CDATA[https://raw.githubusercontent.com/PhocaCz/PhocaEmail/master/manifest.xml]]></server>

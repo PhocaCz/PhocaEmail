@@ -17,6 +17,7 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Mail\MailHelper;
 use Phoca\Component\Phocaemail\Administrator\Helper\SendnewsletteremailHelper;
 use Phoca\Component\Phocaemail\Administrator\Helper\UtilsHelper;
+use Phoca\Component\Phocaemail\Administrator\Helper\SendErrorHelper;
 use Phoca\Component\Phocaemail\Site\Helper\RouteHelper;
 jimport( 'joomla.application.component.view');
 
@@ -131,9 +132,11 @@ class JsonView extends BaseHtmlView
 		if (!empty($subscriber) && isset($subscriber['id']) && $subscriber['id'] > 0 && isset($subscriber['name']) && isset($subscriber['email']) /*&& $subscriber['name'] != '' // name can be empty */) {
 
 			if (!MailHelper::isEmailAddress($subscriber['email'])) {
+				$this->unpublishSubscriber((int)$subscriber['id']);
 				$response = array(
 				'status' => '0',
-				'error' => '<div class="alert alert-danger" '.$style.'>' . Text::_('COM_PHOCAEMAIL_ERROR_EMAIL_ADDRESS_NOT_VALID') . ': '.$$subscriber['email'].'</div>');
+				'result' => 'unpublished',
+				'error' => '<div class="alert alert-warning" '.$style.'>' . Text::_('COM_PHOCAEMAIL_ERROR_EMAIL_ADDRESS_NOT_VALID') . ': '.htmlspecialchars($subscriber['email']).' - ' . Text::_('COM_PHOCAEMAIL_SUBSCRIBER_UNPUBLISHED') . '</div>');
 				echo json_encode($response);
 				return;
 			}
@@ -181,7 +184,16 @@ class JsonView extends BaseHtmlView
 
 			$mail = Factory::getMailer();
 			//$send = $mail->sendMail($from, $fromName, $recipient, $subject, $body, $mode = false, $cc = null, $bcc = null, $attachment = null, $replyTo = null, $replyToName = null);
-			$send = $mail->sendMail($from, $fromName, $recipient, $subject, $html, true, null, null, null, null, null);
+			$sendError = '';
+			try {
+				$send = $mail->sendMail($from, $fromName, $recipient, $subject, $html, true, null, null, null, null, null);
+				if (!$send) {
+					$sendError = isset($mail->ErrorInfo) ? $mail->ErrorInfo : '';
+				}
+			} catch (\Throwable $e) {
+				$send      = false;
+				$sendError = $e->getMessage();
+			}
 
 
 			$msgE 	= $app->getMessageQueue();
@@ -205,14 +217,26 @@ class JsonView extends BaseHtmlView
 
 				$response = array(
 				'status' => '1',
+				'result' => 'sent',
 				'message' => $msgET . '<div class="alert alert-success" '.$style.'>'  . Text::_('COM_PHOCAEMAIL_ERROR_EMAIL_SENT') . ' (' . $subscriber['name'].' - '.$subscriber['email'] . ')</div>');
 				echo json_encode($response);
 				return;
 
 			} else {
-				$response = array(
-				'status' => '0',
-				'error' => $msgET . '<div class="alert alert-danger" '.$style.'>' . Text::_('COM_PHOCAEMAIL_ERROR_SENDING_EMAIL_CHECK_EMAIL_SETTINGS') . ': '.$subscriber['email'].'</div>');
+				$detail = $sendError != '' ? '<br>' . nl2br(htmlspecialchars(trim($sendError))) : '';
+
+				if (SendErrorHelper::isPermanentRecipientError($sendError, $subscriber['email'])) {
+					$this->unpublishSubscriber((int)$subscriber['id']);
+					$response = array(
+					'status' => '0',
+					'result' => 'unpublished',
+					'error' => $msgET . '<div class="alert alert-warning" '.$style.'>' . htmlspecialchars($subscriber['email']) . ' - ' . Text::_('COM_PHOCAEMAIL_SUBSCRIBER_UNPUBLISHED') . $detail . '</div>');
+				} else {
+					$response = array(
+					'status' => '0',
+					'result' => 'failed',
+					'error' => $msgET . '<div class="alert alert-danger" '.$style.'>' . Text::_('COM_PHOCAEMAIL_ERROR_SENDING_EMAIL_CHECK_EMAIL_SETTINGS') . ': '.htmlspecialchars($subscriber['email']) . $detail . '</div>');
+				}
 				echo json_encode($response);
 				return;
 			}
@@ -226,6 +250,14 @@ class JsonView extends BaseHtmlView
 		}
 
 		exit;
+	}
+
+	protected function unpublishSubscriber($id) {
+
+		$db    = Factory::getDBO();
+		$query = 'UPDATE #__phocaemail_subscribers SET published = 0 WHERE id = '.(int)$id;
+		$db->setQuery($query);
+		$db->execute();
 	}
 }
 ?>

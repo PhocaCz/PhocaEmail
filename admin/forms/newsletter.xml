@@ -21,7 +21,7 @@
 
 <field name="message_html" type="editor" buttons="true" hide="pagebreak,readmore" class="inputbox" label="COM_PHOCAEMAIL_FIELD_MESSAGE_HTML_LABEL" filter="\Joomla\CMS\Component\ComponentHelper::filterText" description="COM_PHOCAEMAIL_FIELD_MESSAGE_HTML_DESC" />
 
-<field name="mailinglist" type="mailinglist" layout="joomla.form.field.list-fancy-select" multiple="true" default="" label="COM_PHOCAEMAIL_REGISTERED_MAILING_LIST_LABEL" description="COM_PHOCAEMAIL_REGISTERED_MAILING_LIST_DESC"/>
+<field name="mailinglist" type="PhocaEmailMailingList" layout="joomla.form.field.list-fancy-select" multiple="true" default="" label="COM_PHOCAEMAIL_REGISTERED_MAILING_LIST_LABEL" description="COM_PHOCAEMAIL_REGISTERED_MAILING_LIST_DESC"/>
 
 <field name="token" type="emailtoken" manager="token" class="form-control inputbox" size="40" label="COM_PHOCAEMAIL_FIELD_TOKEN_LABEL" description="COM_PHOCAEMAIL_FIELD_TOKEN_DESC" />
 

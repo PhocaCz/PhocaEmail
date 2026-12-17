@@ -37,6 +37,24 @@ echo $r->startMainContainer();
 
 echo LayoutHelper::render('joomla.searchtools.default', array('view' => $this));
 
+// Assign selected subscribers to a mailing list
+if ($user->authorise('core.edit', $this->t['o'])) {
+	$db = Factory::getDbo();
+	$db->setQuery('SELECT id, title FROM #__phocaemail_lists WHERE published = 1 ORDER BY title');
+	$lists = $db->loadObjectList();
+
+	echo '<div class="d-flex gap-2 my-2">';
+	echo '<select name="assign_list_id" id="assign_list_id" class="form-select w-auto" aria-label="' . Text::_('COM_PHOCAEMAIL_MAILING_LIST') . '">';
+	echo '<option value="0">- ' . Text::_('COM_PHOCAEMAIL_MAILING_LIST') . ' -</option>';
+	foreach ($lists as $list) {
+		echo '<option value="' . (int)$list->id . '">' . $this->escape($list->title) . '</option>';
+	}
+	echo '</select>';
+	echo '<button type="button" class="btn btn-success" onclick="if (document.adminForm.boxchecked.value == 0 || document.getElementById(\'assign_list_id\').value == 0) { alert(\'' . Text::_('COM_PHOCAEMAIL_ASSIGN_SELECT', true) . '\'); } else { Joomla.submitform(\'subscribers.assignlist\', document.adminForm); }">' . Text::_('COM_PHOCAEMAIL_ASSIGN') . '</button>';
+	echo '<button type="button" class="btn btn-danger" onclick="if (document.adminForm.boxchecked.value == 0 || document.getElementById(\'assign_list_id\').value == 0) { alert(\'' . Text::_('COM_PHOCAEMAIL_ASSIGN_SELECT', true) . '\'); } else { Joomla.submitform(\'subscribers.removelist\', document.adminForm); }">' . Text::_('COM_PHOCAEMAIL_REMOVE_FROM_LIST') . '</button>';
+	echo '</div>';
+}
+
 echo $r->startTable('categoryList');
 
 echo $r->startTblHeader();

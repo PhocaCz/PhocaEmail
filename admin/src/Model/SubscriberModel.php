@@ -56,7 +56,6 @@ class SubscriberModel extends AdminModel
 		if (empty($data)) {
 			$data = $this->getItem();
 		}
-
 		return $data;
 	}
 

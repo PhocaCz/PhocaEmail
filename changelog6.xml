@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<changelogs>
+	<changelog>
+		<element>com_phocaemail</element>
+		<type>component</type>
+		<version>6.1.2</version>
+		<addition>
+			<item><![CDATA[Add bulk selection in the subscribers list to assign multiple subscribers to a mailing list at once.]]></item>
+		</addition>
+		<change>
+			<item><![CDATA[Automatically deactivate invalid/bounced email addresses during newsletter dispatch and continue sending without interruption.]]></item>
+		</change>
+	</changelog>
+</changelogs>
