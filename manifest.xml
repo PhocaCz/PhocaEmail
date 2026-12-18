@@ -63,13 +63,13 @@
 		<description><![CDATA[ Phoca Email is a newsletter component and it can be even used for sending emails from Joomla! administration and Joomla! components. ]]></description>
 		<element>com_phocaemail</element>
 		<type>component</type>
-		<version>6.1.2</version>
-		<infourl title="Phoca Email 6.1.2">http://www.phoca.cz/version/index.php?phocaemail=6.1.2</infourl>
+		<version>6.1.3</version>
+		<infourl title="Phoca Email 6.1.3">http://www.phoca.cz/version/index.php?phocaemail=6.1.3</infourl>
 		<changelogurl>https://raw.githubusercontent.com/PhocaCz/PhocaEmail/master/changelog6.xml</changelogurl>
 		<downloads>
-			<downloadurl type="full" format="zip">https://github.com/PhocaCz/PhocaEmail/releases/download/6.1.2/com_phocaemail_v6.1.2.zip</downloadurl>
+			<downloadurl type="full" format="zip">https://github.com/PhocaCz/PhocaEmail/releases/download/6.1.3/com_phocaemail_v6.1.3.zip</downloadurl>
 		</downloads>
-		<sha512>7b92364f0127d90de076d9b46030592c3f1ff3b7ae6ce54862e0eec49590f72348de55228f249f1e67dc280e95da28589d3761dd238c00e64192f367bdf51bc1</sha512>
+		<sha512>fa91027acb0d31285bb7ed5ae8270373d962dffbd191f10743ca045c58229cadf2c23f81fd5e0173d5dbd5bdfd538561e49d64cacf90d40aece4256ba64ae987</sha512>
 		<tags>
 			<tag>stable</tag>
 		</tags>

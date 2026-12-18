@@ -16,6 +16,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\Session\Session;
 use Joomla\Utilities\ArrayHelper;
 use Joomla\CMS\Factory;
+use Phoca\Component\Phocaemail\Administrator\Helper\CsvHelper;
 
 class SubscribersController extends AdminController
 {
@@ -89,6 +90,52 @@ class SubscribersController extends AdminController
 		$db->execute();
 
 		$this->setMessage(Text::sprintf('COM_PHOCAEMAIL_REMOVE_DONE', $db->getAffectedRows()));
+	}
+
+	public function export() {
+		Session::checkToken('get') or jexit(Text::_('JINVALID_TOKEN'));
+
+		$app = Factory::getApplication();
+		if (!$app->getIdentity()->authorise('core.edit', 'com_phocaemail')) {
+			$this->setRedirect('index.php?option=com_phocaemail&view=subscribers', Text::_('JERROR_ALERTNOAUTHOR'), 'error');
+			return;
+		}
+
+		while (ob_get_level()) { ob_end_clean(); }
+		header('Content-Type: text/csv; charset=utf-8');
+		header('Content-Disposition: attachment; filename="subscribers-' . date('Y-m-d-His') . '.csv"');
+		header('Cache-Control: no-store');
+
+		$out = fopen('php://output', 'w');
+		CsvHelper::export(Factory::getDbo(), $out);
+		fclose($out);
+		$app->close();
+	}
+
+	public function import() {
+		Session::checkToken() or jexit(Text::_('JINVALID_TOKEN'));
+
+		$this->setRedirect('index.php?option=com_phocaemail&view=subscribers');
+
+		if (!Factory::getApplication()->getIdentity()->authorise('core.create', 'com_phocaemail')) {
+			$this->setMessage(Text::_('JERROR_ALERTNOAUTHOR'), 'error');
+			return;
+		}
+
+		$file = $this->input->files->get('csvfile', null, 'raw');
+		if (empty($file['tmp_name']) || !empty($file['error']) || !is_uploaded_file($file['tmp_name'])
+			|| strtolower(pathinfo($file['name'], PATHINFO_EXTENSION)) !== 'csv') {
+			$this->setMessage(Text::_('COM_PHOCAEMAIL_IMPORT_NO_FILE'), 'warning');
+			return;
+		}
+
+		$result = CsvHelper::import(Factory::getDbo(), file_get_contents($file['tmp_name']));
+		if ($result === false) {
+			$this->setMessage(Text::_('COM_PHOCAEMAIL_IMPORT_NO_EMAIL_COLUMN'), 'error');
+			return;
+		}
+
+		$this->setMessage(Text::sprintf('COM_PHOCAEMAIL_IMPORT_DONE', $result['added'], $result['existing'], $result['invalid']));
 	}
 
 	public function saveOrderAjax() {

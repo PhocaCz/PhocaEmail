@@ -215,11 +215,11 @@ class HtmlView extends BaseHtmlView
 		// ---------
 		else if ($task == 'unsubscribe') {
 
-			if ($this->t['enable_subscription'] == 0) {
-				$this->t['text'] = '<div class="alert alert-error alert-danger" role="alert">'.Text::_('COM_PHOCAEMAIL_ERROR_SUBSCRIPTION_DISABLED').'</div>';
-				$error = 1;
-			} else {
+			// Do not serve this page from a cache
+			$app->allowCache(false);
+			$app->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate', true);
 
+			// Unsubscribing is always possible, even if new subscriptions are disabled
 				if ($uToken != '') {
 					$unsubscribe = SendnewsletteremailHelper::unsubscribeUser($uToken);
 					if ($unsubscribe == 1) {
@@ -246,7 +246,6 @@ class HtmlView extends BaseHtmlView
 					$this->t['text'] = '<div class="alert alert-error alert-danger" role="alert">'.Text::_('COM_PHOCAEMAIL_ERROR_OCCURRED_DURING_UNSUBSCRIBING_PLEASE_CONTACT_ADMINISTRATOR').'</div>';
 
 				}
-			}
 		}
 		// ---------
 		// READONLINE

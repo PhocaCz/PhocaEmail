@@ -215,6 +215,10 @@ class SendnewsletteremailHelper
 		if (isset($subscriber->active) && $subscriber->active == 1) {
 			return 2; // Already active
 		}
+		// An old activation link (or a mail scanner) must not reactivate an unsubscribed address
+		if (isset($subscriber->active) && $subscriber->active == 2) {
+			return false;
+		}
 
 		$date 			= gmdate('Y-m-d H:i:s');
 
@@ -233,54 +237,89 @@ class SendnewsletteremailHelper
 
 	public static function unsubscribeUser($uToken) {
 
-		$params 							= ComponentHelper::getParams('com_phocaemail') ;
-		$unsubscribing_automatic_deletion	= $params->get('unsubscribing_automatic_deletion', 0);
+		$uToken = trim((string)$uToken);
+		if ($uToken === '') {
+			return false;
+		}
 
-		$db	= Factory::getDBO();
-		// Check if it is active yet
+		$params	= ComponentHelper::getParams('com_phocaemail');
+		$delete	= (int)$params->get('unsubscribing_automatic_deletion', 0) == 1;
+		$db		= Factory::getDBO();
+
 		$query = 'SELECT a.active, a.name, a.email FROM #__phocaemail_subscribers AS a'
-				. ' WHERE a.token = '.$db->quote(htmlspecialchars($uToken))
-				. ' LIMIT 1';
-		$db->setQuery( (string)$query );
-
+				. ' WHERE a.token = '.$db->quote(htmlspecialchars($uToken));
+		$db->setQuery($query, 0, 1);
 		$subscriber = $db->loadObject();
-		if (isset($subscriber->active) && ($subscriber->active == 0 || $subscriber->active == 2)) {
-			//0 ... not active
-			//1 ... active
-			//2 ... unsubscribed
+
+		// Unknown or outdated token - never report success
+		if (!$subscriber) {
+			return false;
+		}
+
+		// A token shared by different addresses does not identify anybody
+		$db->setQuery('SELECT COUNT(DISTINCT email) FROM #__phocaemail_subscribers WHERE token = '.$db->quote(htmlspecialchars($uToken)));
+		if ((int)$db->loadResult() > 1) {
+			return false;
+		}
+
+		// The same address can be stored more than once, so handle all its entries
+		$where = (string)$subscriber->email !== ''
+			? 'email = '.$db->quote($subscriber->email)
+			: 'token = '.$db->quote(htmlspecialchars($uToken));
+
+		$query = 'SELECT id, active FROM #__phocaemail_subscribers WHERE '.$where;
+		$db->setQuery($query);
+		$rows = $db->loadObjectList();
+
+		$ids	= array();
+		$active	= false;
+		foreach ($rows as $row) {
+			$ids[] = (int)$row->id;
+			if ((int)$row->active == 1) {
+				$active = true;
+			}
+		}
+
+		if (!$active) {
+			//0 ... not active, 2 ... unsubscribed
 			return 3; // Not active, cannot be unsubscribed
 		}
 
-		if ($unsubscribing_automatic_deletion == 1) {
-			$query = 'DELETE FROM #__phocaemail_subscribers'
-				. ' WHERE token = '.$db->quote(htmlspecialchars($uToken))
-				. ' LIMIT 1';
-			$db->setQuery( (string)$query );
+		if ($delete) {
+			$db->setQuery('DELETE FROM #__phocaemail_subscriber_lists WHERE id_subscriber IN ('.implode(',', $ids).')');
 			$db->execute();
-			return 4;
+			$db->setQuery('DELETE FROM #__phocaemail_subscribers WHERE '.$where);
+			$db->execute();
+			$check = 'SELECT COUNT(*) FROM #__phocaemail_subscribers WHERE '.$where;
+		} else {
+			$date = gmdate('Y-m-d H:i:s');
+			$db->setQuery('UPDATE #__phocaemail_subscribers SET active = 2, date_unsubscribe = '.$db->quote($date)
+				. ' WHERE '.$where);
+			$db->execute();
+			$check = 'SELECT COUNT(*) FROM #__phocaemail_subscribers WHERE '.$where.' AND active <> 2';
 		}
 
-
-		$date = gmdate('Y-m-d H:i:s');
-		$query = 'UPDATE #__phocaemail_subscribers AS a SET a.active = 2, a.date_unsubscribe = '.$db->quote($date)
-				. ' WHERE a.token = '.$db->quote(htmlspecialchars($uToken))
-				. ' LIMIT 1';
-		$db->setQuery( (string)$query );
-		$db->execute();
-		$rows = $db->getAffectedRows();
-		//if ($rows > 0 && isset($subscriber->name) && isset($subscriber->email) && $subscriber->name != '' && $subscriber->email != '')  {
-        if ($rows > 0 && isset($subscriber->name) && isset($subscriber->email) && $subscriber->email != '')  {
-			$params 				= ComponentHelper::getParams('com_phocaemail') ;
-			$sendUnsubscribeEmail	= $params->get('send_unsubscribe_email', 1);
-			if ($sendUnsubscribeEmail == 1) {
-				self::sendNewsLetterEmail($subscriber->name, $subscriber->email, 'unsubscribe');
-				return 2; // unsubscribed, mail sent
-			} else {
-				return 1; // usubscribed
-			}
-		} else {
+		// Verify that the change is really stored in the database
+		$db->setQuery($check);
+		if ((int)$db->loadResult() > 0) {
 			return false;
 		}
+
+		if ($delete) {
+			return 4; // deleted
+		}
+
+		if ((int)$params->get('send_unsubscribe_email', 1) == 1 && (string)$subscriber->email !== '') {
+			try {
+				if (self::sendNewsLetterEmail($subscriber->name, $subscriber->email, 'unsubscribe')) {
+					return 2; // unsubscribed, mail sent
+				}
+			} catch (\Throwable $e) {
+				// Unsubscription is done, only the confirmation mail failed
+			}
+		}
+
+		return 1; // unsubscribed
 	}
 
 	public static function storeLists($id, $listArray, $table = '#__phocaemail_subscriber_lists', $item = 'id_subscriber') {

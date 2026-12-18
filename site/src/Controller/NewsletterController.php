@@ -132,6 +132,18 @@ class NewsletterController extends FormController
 			$subscribed = $model->storeSubscriber($name, $email, $privacy, $mailinglist);
 
 			if ($subscribed) {
+				// Module setting: notify the site owner instead of sending the activation mail
+				$notify = $this->getNotifyAddress($this->input->post->getInt('pcmodid', 0));
+				if ($notify !== '') {
+					if ($this->sendNotification($notify, $name, $email)) {
+						$app->enqueueMessage(Text::_('MOD_PHOCAEMAIL_NEWSLETTER_NOTIFY_SENT'), 'success');
+					} else {
+						$app->enqueueMessage(Text::_('COM_PHOCAEMAIL_ERROR_SENDING_EMAIL_PLEASE_CONTACT_ADMINISTRATOR'), 'error');
+					}
+					$app->redirect(Route::_($uri));
+					return true;
+				}
+
 				// Send activation email
 				$send = SendnewsletteremailHelper::sendNewsLetterEmail($name, $email, 'activate');
 				if ($send) {
@@ -155,6 +167,45 @@ class NewsletterController extends FormController
 		$app->enqueueMessage($msg, 'error');
 		$app->redirect(Route::_($uri));
 		return false;
+	}
+
+	/**
+	 * Recipient set in the newsletter module, empty if the module uses the activation mail.
+	 */
+	private function getNotifyAddress($moduleId)
+	{
+		if ($moduleId < 1) {
+			return '';
+		}
+
+		$db = Factory::getDbo();
+		$db->setQuery('SELECT params FROM #__modules WHERE id = ' . (int)$moduleId
+			. ' AND module = ' . $db->quote('mod_phocaemail_newsletter') . ' AND published = 1 AND client_id = 0');
+		$params = new \Joomla\Registry\Registry((string)$db->loadResult());
+
+		$address = trim((string)$params->get('notify_email', ''));
+		if ($params->get('signup_mode') !== 'notify' || !MailHelper::isEmailAddress($address)) {
+			return '';
+		}
+
+		Factory::getLanguage()->load('mod_phocaemail_newsletter', JPATH_SITE);
+
+		return $address;
+	}
+
+	private function sendNotification($recipient, $name, $email)
+	{
+		$items = SendnewsletteremailHelper::getItems();
+		$body  = '<p>' . Text::_('MOD_PHOCAEMAIL_NEWSLETTER_NOTIFY_INTRO') . '</p><p>'
+			. Text::_('MOD_PHOCAEMAIL_NEWSLETTER_NOTIFY_NAME') . ': ' . htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . '<br>'
+			. Text::_('MOD_PHOCAEMAIL_NEWSLETTER_NOTIFY_EMAIL') . ': ' . htmlspecialchars($email, ENT_QUOTES, 'UTF-8') . '</p>';
+
+		try {
+			return (bool)Factory::getMailer()->sendMail($items['from'], $items['fromname'], $recipient,
+				Text::_('MOD_PHOCAEMAIL_NEWSLETTER_NOTIFY_SUBJECT'), $body, true, null, null, null, $email);
+		} catch (\Throwable $e) {
+			return false;
+		}
 	}
 
 }

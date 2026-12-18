@@ -31,6 +31,21 @@ $sortFields = $this->getSortFields();
 
 echo $r->jsJorderTable($listOrder);
 
+// CSV export and import
+echo '<div class="d-flex flex-wrap gap-3 align-items-center my-2 px-3">';
+if ($user->authorise('core.edit', $this->t['o'])) {
+	echo '<a class="btn btn-primary" href="' . Route::_('index.php?option=com_phocaemail&task=subscribers.export&' . \Joomla\CMS\Session\Session::getFormToken() . '=1') . '">' . Text::_('COM_PHOCAEMAIL_CSV_EXPORT') . '</a>';
+}
+if ($user->authorise('core.create', $this->t['o'])) {
+	echo '<form action="' . Route::_('index.php?option=com_phocaemail') . '" method="post" enctype="multipart/form-data" class="d-flex gap-2">';
+	echo '<input type="file" name="csvfile" accept=".csv" required class="form-control" aria-label="CSV">';
+	echo '<button type="submit" class="btn btn-secondary text-nowrap">' . Text::_('COM_PHOCAEMAIL_CSV_IMPORT') . '</button>';
+	echo '<input type="hidden" name="task" value="subscribers.import">';
+	echo HTMLHelper::_('form.token');
+	echo '</form>';
+}
+echo '</div>';
+
 echo $r->startForm($this->t['o'], $this->t['tasks'], 'adminForm');
 
 echo $r->startMainContainer();

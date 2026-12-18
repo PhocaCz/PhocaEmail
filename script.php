@@ -90,7 +90,36 @@ class com_phocaemailInstallerScript
         return true;
     }
 
+    /**
+     * Every subscriber needs an own token, otherwise an unsubscribe link hits the wrong person.
+     */
+    protected function repairTokens($db) {
+        $db->setQuery('SELECT id, token FROM #__phocaemail_subscribers');
+        $rows  = $db->loadObjectList();
+        $count = array_count_values(array_map(function ($row) { return strtolower((string)$row->token); }, $rows));
+        $fixed = 0;
+
+        foreach ($rows as $row) {
+            $token = strtolower((string)$row->token);
+            if ($token === '' || $count[$token] > 1) {
+                $db->setQuery('UPDATE #__phocaemail_subscribers SET token = ' . $db->quote(bin2hex(random_bytes(32)))
+                    . ' WHERE id = ' . (int)$row->id);
+                $db->execute();
+                $fixed++;
+            }
+        }
+
+        return $fixed;
+    }
+
     function postflight($type, $parent)  {
+        if ($type == 'update' || $type == 'install') {
+            $fixed = $this->repairTokens(\Joomla\CMS\Factory::getDbo());
+            if ($fixed > 0) {
+                \Joomla\CMS\Factory::getApplication()->enqueueMessage('Phoca Email: ' . $fixed . ' doppelte oder leere Token wurden neu vergeben.', 'warning');
+            }
+        }
+
         $this->loadLanguage($parent);
 
         if ($type == 'update' || $type == 'install') {

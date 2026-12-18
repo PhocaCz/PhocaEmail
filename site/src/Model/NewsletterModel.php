@@ -47,7 +47,7 @@ class NewsletterModel extends BaseDatabaseModel
 		$data['type'] 		= 1;// Phoca Email
 
 		// Test - if there is active user, inactive user with many requests,
-		$query = 'SELECT a.id, a.active, a.hits'
+		$query = 'SELECT a.id, a.active, a.hits, a.token'
 			. ' FROM #__phocaemail_subscribers AS a'
 			. ' WHERE a.email = '.$this->_db->quote($data['email'])
 			. ' LIMIT 1';
@@ -81,6 +81,10 @@ class NewsletterModel extends BaseDatabaseModel
 		// X) USER EXISTS BUT IS INACTIVE AND ALLOWED TO SUBSCRIBE
 		if (isset($user->active) && (int)$user->active != 1 && isset($user->id) && (int)$user->id > 0) {
 			$data['id'] = (int)$user->id;
+			// Keep the token, so links in already sent newsletters stay valid
+			if (!empty($user->token)) {
+				$data['token'] = $user->token;
+			}
 		}
 
 		// X) SEEMS LIKE USER IS NOT IN DATABASE, ADD IT - user id will be automatically created
